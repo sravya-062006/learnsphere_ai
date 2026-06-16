@@ -1,0 +1,82 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  password      String
+  createdAt     DateTime       @default(now())
+  documents     Document[]
+  quizAttempts  QuizAttempt[]
+  studySessions StudySession[]
+}
+
+model Document {
+  id         String          @id @default(uuid())
+  name       String
+  fileSize   Int
+  summary    String?
+  chapters   String?         // Stores JSON structure of chapter-wise summaries
+  createdAt  DateTime        @default(now())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks     DocumentChunk[]
+  quizzes    Quiz[]
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content    String
+  pageNumber Int
+  embedding  String?  // JSON serialized array of embedding floats
+}
+
+model Quiz {
+  id         String        @id @default(uuid())
+  documentId String
+  document   Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  title      String
+  type       String        // "MCQ", "TRUE_FALSE", "SHORT_ANSWER"
+  questions  String        // JSON array of questions
+  attempts   QuizAttempt[]
+  createdAt  DateTime      @default(now())
+}
+
+model QuizAttempt {
+  id             String   @id @default(uuid())
+  quizId         String
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score          String   // e.g. "4/5" or percentage
+  totalQuestions Int
+  answers        String   // JSON structure of answers submitted
+  createdAt      DateTime @default(now())
+}
+
+model StudySession {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId      String?
+  durationMinutes Int
+  createdAt       DateTime @default(now())
+}
+
+model Recommendation {
+  id          String   @id @default(uuid())
+  userId      String
+  topic       String
+  reason      String
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
